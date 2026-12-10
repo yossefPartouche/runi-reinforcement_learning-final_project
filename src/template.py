@@ -168,10 +168,10 @@ class SimpleGridEnv(BaseMiniGridEnv):
         # ║  ✅ STUDENT TODO: Update observation_space to match preprocessing   ║
         # ╚═════════════════════════════════════════════════════════════════════╝
         self.observation_space = spaces.Box(
-            low=0.0,
-            high=1.0,
+            low=0,
+            high=255,
             shape=(84, 84, 1),
-            dtype=np.float32
+            dtype=np.uint8
         )
         # ╔═════════════════════════════════════════════════════════════════════╗
         # ║                     END OF EDITABLE SECTION                         ║
@@ -315,10 +315,10 @@ class KeyDoorBallEnv(BaseMiniGridEnv):
         # ║  ✅ STUDENT TODO: Update observation_space to match preprocessing   ║
         # ╚═════════════════════════════════════════════════════════════════════╝
         self.observation_space = spaces.Box(
-            low=0.0,
-            high=1.0,
+            low=0,
+            high=255,
             shape=(84, 84, 1),
-            dtype=np.float32
+            dtype=np.uint8
         )
         # ╔═════════════════════════════════════════════════════════════════════╗
         # ║                     END OF EDITABLE SECTION                         ║
@@ -493,7 +493,7 @@ class KeyDoorBallEnv(BaseMiniGridEnv):
             if not (front_obj and front_obj.type == 'door' and self.is_carrying_key()):
                 reward -= reward_config.get("invalid_action", 0.02)
         # Peanlize invalid interactions #
-        
+
         # key pickup reward (before: no key, now: have key)
         if not self.prev_key and self.is_carrying_key():
             reward += reward_config.get("key", 0.5)
@@ -625,8 +625,8 @@ def pre_process(img):
     """
     gray = cv2.cvtColor(img, cv2.COLOR_RGB2GRAY)
     resized = cv2.resize(gray, (84, 84), interpolation=cv2.INTER_AREA)
-    normalized = resized.astype(np.float32)/255.0
-    return np.expand_dims(normalized, axis=0)
+    normalized = resized.astype(np.uint8)   # matches observation_space and the uint8 replay buffer; agents divide by 255
+    return np.expand_dims(normalized, axis=-1)
 
 if __name__ == "__main__":
 

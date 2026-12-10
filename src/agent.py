@@ -191,13 +191,15 @@ class DQNAgent(BaseAgent):
         with torch.no_grad():
             #  
             all_next_q_vals = self.target_net(next_state_batch)   # trigger TARGET net forward, get next Q vals
-            next_q_vals = all_next_q_vals.max(1)[0].unsqueeze(1)  # filter next Q vals for specific action(s) taken 
-            
+            next_q_vals = all_next_q_vals.max(1)[0].view(-1) # filter next Q vals for specific action(s) taken 
+            r_flat = reward_batch.view(-1)
+            d_flat = done_batch.view(-1)
+
             # Bellman eq: R + gamma * max(Q(s')) * (1 - done)
-            target_q_vals = reward_batch + (self.gamma * next_q_vals * (1 - done_batch))
+            target_q_vals = r_flat + (self.gamma * next_q_vals * (1 - d_flat))
             
         # calculate loss
-        loss = self.loss_fn(current_q_vals, target_q_vals)
+        loss = self.loss_fn(current_q_vals.view(-1), target_q_vals)
         
         # optimize
         self.optimizer.zero_grad()
@@ -349,7 +351,7 @@ class A2CAgent(BaseAgent):
         td_target = rewards + self.gamma * next_state_vals * (1 - dones)
 
         # advantage: A(s,a) = TD target - V(s)
-        advantage = td_target - state_vals
+        advantage = td_target.view(-1) - state_vals.view(-1)
 
         # Actor loss: -log π(a|s) * A(s,a)
         action_dist = torch.distributions.Categorical(action_probs)
@@ -357,7 +359,7 @@ class A2CAgent(BaseAgent):
         actor_loss = -(log_probs * advantage.detach()).mean()
 
         # Critic loss: MSE(V(s), TD target)
-        critic_loss = F.mse_loss(state_vals, td_target.detach())
+        critic_loss = F.mse_loss(state_vals.view(-1), td_target.view(-1).detach())
 
         # entropy bonus: encourage exploration (punish overconfident policies)
         entropy = action_dist.entropy().mean()
@@ -533,7 +535,7 @@ class PPOAgent(BaseAgent):
             
             # losses
             policy_loss = -torch.min(surr1, surr2).mean()
-            value_loss = F.mse_loss(state_vals, td_target.detach())
+            value_loss = F.mse_loss(state_vals.view(-1), td_target.view(-1).detach())
 
             # combined loss with entropy bonus (for exploration)
             entropy = dist.entropy().mean()
